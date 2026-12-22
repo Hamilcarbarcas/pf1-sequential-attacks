@@ -1,8 +1,8 @@
-{{!-- Attack Routine sheet. Mirrors PF1's item sheet markup (templates/items/attack.hbs) so its styles apply. --}}
-<form class="flexcol editable" autocomplete="off" data-tooltip-class="pf1">
-
+{{!-- Attack Routine sheet. A root part: these land in the window content, where PF1's item sheet
+     styles expect them (templates/items/base-item-sheet.hbs). --}}
+<section>
   <header class="sheet-header flexrow">
-    <img class="profile" src="{{img}}" data-tooltip="{{name}}" {{#unless derived}}data-action="editImage"{{/unless}}>
+    <img class="profile" src="{{img}}" data-tooltip aria-label="{{name}}" {{#unless derived}}data-action="editImage"{{/unless}}>
 
     <div class="header-details flexrow">
       <h1 class="item-name">
@@ -17,21 +17,21 @@
       <h4 class="item-subtype">{{localize "SEQ.Routine.AttackCount" count=count}}</h4>
     </header>
 
-    <label class="checkbox">
-      <input type="checkbox" name="quickbar" {{checked quickbar}}> {{localize "SEQ.Routine.Quickbar"}}
-    </label>
-    <label class="checkbox">
-      <input type="checkbox" name="quickRoll" {{checked quickRoll}}> {{localize "SEQ.Routine.QuickRoll"}}
-    </label>
+    <section class="properties">
+      <label class="descriptor checkbox">
+        <input type="checkbox" name="quickbar" {{checked quickbar}}> {{localize "SEQ.Routine.Quickbar"}}
+      </label>
+      <label class="descriptor checkbox">
+        <input type="checkbox" name="quickRoll" {{checked quickRoll}}> {{localize "SEQ.Routine.QuickRoll"}}
+      </label>
+    </section>
   </section>
 
   <nav class="sheet-navigation tabs" data-group="primary">
-    <a class="item active" data-tab="description">{{localize "PF1.Description"}}</a>
+    <a class="item active" data-tab="description" data-group="primary">{{localize "PF1.Description"}}</a>
   </nav>
 
-  <section class="primary-body">
-    <div class="tab description active" data-group="primary" data-tab="description">
-      <prose-mirror name="description" value="{{description}}" toggled>{{{enrichedDescription}}}</prose-mirror>
-    </div>
+  <section class="tab description active" data-group="primary" data-tab="description">
+    <prose-mirror name="description" value="{{description}}" toggled>{{{enrichedDescription}}}</prose-mirror>
   </section>
-</form>
+</section>

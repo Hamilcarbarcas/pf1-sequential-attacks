@@ -6,7 +6,7 @@
   "SEQ.Settings.Mode.Always": "Always",
 
   "SEQ.Settings.LegacyTheme.Name": "Use Legacy Theme",
-  "SEQ.Settings.LegacyTheme.Hint": "Restores the tracker window's original colour scheme (blue current attack, green resolved, gold skipped). Off by default, which uses the amber-on-dark theme shared with this author's other PF1 modules. Appearance only — nothing about how attacks resolve changes.",
+  "SEQ.Settings.LegacyTheme.Hint": "The tracker window's original colors: blue current attack, green resolved, gold skipped.",
 
   "SEQ.Window.Title": "Sequential Attack",
   "SEQ.Title": "Sequential Attack: {name}",
@@ -25,6 +25,7 @@
   "SEQ.Button.Back": "Back",
 
   "SEQ.Replace.PickerTitle": "Replace {attack} with:",
+  "SEQ.ManeuverWith": "{name} ({weapon})",
   "SEQ.Replace.None": "Nothing can replace this attack.",
   "SEQ.Replace.RowLabel": "{label}: {replacement}",
   "SEQ.Replace.CardLabel": "{label} (in place of {replaced})",
@@ -38,6 +39,8 @@
 
   "SEQ.Dialog.Start": "Sequential attack",
   "SEQ.Dialog.Join": "Add to sequential attack",
+
+  "SEQ.Attack.WithManyshot": "{label} + {manyshot}",
 
   "SEQ.Block.Roll": "Roll this action's next attack",
   "SEQ.Block.Edit": "Edit this action's options",
@@ -62,6 +65,7 @@
   "SEQ.Routine.EditPresetSet": "Edit preset options (set)",
   "SEQ.Routine.Remove": "Remove from routine",
   "SEQ.Routine.Empty": "Drag attacks here.",
+  "SEQ.Routine.EmptyPlay": "No attacks yet. Add them in Edit mode.",
   "SEQ.Routine.Missing": "Missing item",
   "SEQ.Routine.Derived": "Built from equipped items",
 

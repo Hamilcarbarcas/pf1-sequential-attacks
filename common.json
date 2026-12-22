@@ -1,0 +1,6 @@
+{
+  "dest": "src/common",
+  "files": [
+    "migration/keep-ids.mjs", "sheet/inject.mjs"
+  ]
+}

@@ -12,7 +12,9 @@
  * its Replace Attack button.
  */
 
-const MODULE_ID = "pf1-sequential-attacks";
+import { MODULE_ID } from "./owners.mjs";
+import { minimumTotal, signed } from "./pipeline.mjs";
+
 const RB_MODULE_ID = "ckl-roll-bonuses";
 const MANEUVER_PREFIX = "maneuver:";
 
@@ -35,26 +37,6 @@ export function replaceAvailable(actor) {
   return !!(BonusClass && actor?.itemFlags?.boolean?.[BonusClass.key]?.sources?.length);
 }
 
-/**
- * An attack entry's own bonus formula, or "" when it adds nothing. PF1's addAttack drops "0"
- * but not "(0)", which extra attacks with no configured bonus carry.
- *
- * @param {string|number|undefined} bonus
- * @returns {string}
- */
-export function cleanBonus(bonus) {
-  if (bonus === undefined || bonus === null || bonus === "") return "";
-  const text = String(bonus);
-  const bare = pf1.utils.formula.unflair(text).replace(/[\s()]/g, "");
-  return bare === "" || bare === "0" ? "" : text;
-}
-
-/** Join two attack bonus formulas, either of which may be empty. */
-export function joinBonus(a, b) {
-  const parts = [cleanBonus(a), cleanBonus(b)].filter(Boolean);
-  return parts.join(" + ");
-}
-
 /** A maneuver activation, picked for the action economy in use. */
 function economyActivation(activation) {
   if (!activation) return null;
@@ -74,11 +56,7 @@ function previewBonus(action, replacedBonus) {
   try {
     const rollData = action.getRollData();
     const [first] = action.getAttacks({ full: false, rollData, resolve: true, bonuses: true, conditionals: true });
-    let total = Number(first?.bonus) || 0;
-    if (replacedBonus) {
-      total += pf1.dice.RollPF.safeRollSync(replacedBonus, rollData, undefined, undefined, { minimize: true }).total ?? 0;
-    }
-    return total >= 0 ? `+${total}` : `${total}`;
+    return signed((Number(first?.bonus) || 0) + minimumTotal(replacedBonus, rollData));
   } catch (err) {
     console.error(`${MODULE_ID} | replace attack: previewing "${action?.name}" failed:`, err);
     return "";
@@ -87,16 +65,18 @@ function previewBonus(action, replacedBonus) {
 
 /**
  * A combat maneuver candidate. The item is the materialized one when the actor has it, else
- * a throwaway built when the candidate is used, or for the picker's preview.
+ * a throwaway built when the candidate is used, or for the picker's preview. With `weapon`, it
+ * is made with that weapon.
  */
-function maneuverCandidate(api, actor, id, replacedBonus, preview, via = null) {
+function maneuverCandidate(api, actor, id, replacedBonus, preview, { via = null, weapon = null } = {}) {
   const entry = api.registry.get(id);
   if (!entry) return null;
   const real = api.findManeuverItem(actor, id);
-  const item = () => api.findManeuverItem(actor, id) ?? api.synthesize(actor, id);
+  const item = () => api.getOrSynthesize(actor, id, { weapon });
+  const name = real?.name ?? entry.label;
   return {
-    key: `${MANEUVER_PREFIX}${id}`,
-    label: real?.name ?? entry.label,
+    key: `${MANEUVER_PREFIX}${id}${weapon ? `:${weapon.id}` : ""}`,
+    label: weapon ? _loc("SEQ.ManeuverWith", { name, weapon: weapon.name }) : name,
     img: real?.img ?? entry.img,
     hint: via ?? "",
     bonus: preview ? previewBonus(item()?.actions?.contents?.[0], replacedBonus) : "",
@@ -108,8 +88,8 @@ function maneuverCandidate(api, actor, id, replacedBonus, preview, via = null) {
  * Every replacement for one attack of a block, maneuvers first, then bonus sources in sheet
  * order. Keys are unique; a maneuver offered both by default and by a bonus appears once.
  *
- * @param {ActionUse} actionUse - The block's use.
- * @param {object} atk - The attack being replaced.
+ * @param {ActionUse} actionUse - The block's latest use; roll-bonuses reads its targeting from it.
+ * @param {{formula: string, type: string|null}} atk - The tracker row being replaced.
  * @param {object} [options]
  * @param {boolean} [options.preview=false] - Fill in each candidate's attack modifier. Off for
  *   the button's enabled check, which would otherwise build a throwaway item per maneuver on
@@ -119,7 +99,7 @@ function maneuverCandidate(api, actor, id, replacedBonus, preview, via = null) {
 export function replacementCandidates(actionUse, atk, { preview = false } = {}) {
   const actor = actionUse?.actor;
   if (!actor || !atk) return [];
-  const replacedBonus = cleanBonus(atk.attackBonus);
+  const replacedBonus = atk.formula;
   const out = [];
   const seen = new Set();
   const push = (candidate) => {
@@ -131,11 +111,14 @@ export function replacementCandidates(actionUse, atk, { preview = false } = {}) 
   // Maneuvers that RAW allows "in place of a melee attack": the activation says so.
   const api = maneuverApi();
   const noManeuvers = !!actor.system?.config?.noManeuvers;
-  if (api && !noManeuvers && actionUse.action?.actionType === "mwak" && atk.type !== "manyshot") {
+  if (api && !noManeuvers && actionUse.action?.actionType === "mwak") {
     for (const entry of api.registry.all()) {
       const real = api.findManeuverItem(actor, entry.id);
       const activation = real ? real.actions?.contents?.[0]?.activation : economyActivation(entry.activation);
       if (activation?.type !== "attack") continue;
+      // With the weapon whose attack is replaced, then unarmed.
+      const weapon = api.maneuverWeapons(actor, entry.id).find((w) => w.id === actionUse.item?.id);
+      if (weapon) push(maneuverCandidate(api, actor, entry.id, replacedBonus, preview, { weapon }));
       push(maneuverCandidate(api, actor, entry.id, replacedBonus, preview));
     }
     // Hand-made maneuvers (no registry entry) qualify the same way.
@@ -175,7 +158,7 @@ function bonusCandidate(source, actor, replacedBonus, api, noManeuvers, preview)
   const value = `${source.getFlag(RB_MODULE_ID, `${BonusClass.key}-action`) ?? ""}`.trim();
   if (value.startsWith(MANEUVER_PREFIX)) {
     if (!api || noManeuvers) return null;
-    return maneuverCandidate(api, actor, value.slice(MANEUVER_PREFIX.length), replacedBonus, preview, source.name);
+    return maneuverCandidate(api, actor, value.slice(MANEUVER_PREFIX.length), replacedBonus, preview, { via: source.name });
   }
   const action = (value && source.actions?.get(value)) || source.actions?.contents?.[0];
   if (!action) return null;
@@ -202,7 +185,7 @@ function actionChoices(item) {
     for (const entry of api.registry.all()) {
       choices.push({
         key: `${MANEUVER_PREFIX}${entry.id}`,
-        label: game.i18n.format("SEQ.Bonus.ManeuverChoice", { name: entry.label }),
+        label: _loc("SEQ.Bonus.ManeuverChoice", { name: entry.label }),
       });
     }
   }
@@ -245,12 +228,12 @@ function registerBonus(api) {
 
     /** @override */
     static get label() {
-      return game.i18n.localize("SEQ.Bonus.Label");
+      return _loc("SEQ.Bonus.Label");
     }
 
     /** @override */
     static get tooltip() {
-      return game.i18n.localize("SEQ.Bonus.Tooltip");
+      return _loc("SEQ.Bonus.Tooltip");
     }
 
     /**
@@ -261,7 +244,7 @@ function registerBonus(api) {
     static getHints(source) {
       const value = `${source.getFlag(RB_MODULE_ID, `${this.key}-action`) ?? ""}`.trim();
       const name = choiceLabel(source, value);
-      return [name ? game.i18n.format("SEQ.Bonus.Hint", { name }) : game.i18n.localize("SEQ.Bonus.HintNone")];
+      return [name ? _loc("SEQ.Bonus.Hint", { name }) : _loc("SEQ.Bonus.HintNone")];
     }
 
     /**
@@ -292,7 +275,7 @@ function registerBonus(api) {
           item,
           journal: this.journal,
           key: `${this.key}-action`,
-          label: game.i18n.localize("SEQ.Bonus.Action"),
+          label: _loc("SEQ.Bonus.Action"),
           parent: html,
           tooltip: this.tooltip,
         },

@@ -1,9 +1,9 @@
-/* Sequential Attack Tracker (ApplicationV2) — styles.
+/* Sequential Attack Tracker (ApplicationV2): styles.
  *
  * Two palettes ship with the module, selected by the "Use Legacy Theme" client setting.
  * The setting stamps either `seq-theme-amber` (default) or `seq-theme-legacy` onto the
  * application frame. Structural rules both palettes share come first; every rule that
- * carries colour lives in one of the two theme blocks below, so neither can bleed into
+ * carries color lives in one of the two theme blocks below, so neither can bleed into
  * the other and the legacy look stays exactly as it was.
  *
  * No bare `button` selectors and no `font-family` on buttons anywhere: an unscoped button
@@ -11,7 +11,7 @@
  */
 
 /* ==========================================================================
- *  Shared structure — layout only, no colour
+ *  Shared structure: layout only, no color
  * ========================================================================== */
 
 /* AppV2 supplies its own padded .window-content; the tracker body handles its own spacing. */
@@ -220,7 +220,7 @@
 }
 
 /* ==========================================================================
- *  Attack Routines — the category injected at the top of the PF1 combat tab.
+ *  Attack Routines: the category injected at the top of the PF1 combat tab.
  *  Rows reuse PF1's own item-list classes for their look; these rules only add
  *  what a routine needs on top. Not themed: it lives on PF1's sheet, not the tracker.
  * ========================================================================== */
@@ -245,9 +245,9 @@
 }
 
 /* Entries sit indented under their routine. */
-.seq-routines .seq-routine-child > .item-name,
+.seq-routines .seq-routine-child > .item-image,
 .seq-routines .seq-routine-empty {
-  padding-left: 20px;
+  margin-left: 20px;
 }
 
 .seq-routines .seq-routine-empty {
@@ -277,7 +277,7 @@
 /* The preset control sits where PF1's d20 does on item rows; match its size and ink. The routine's
    own use button carries PF1's `action roll` classes and takes its look from them. */
 .seq-routines .seq-entry-preset {
-  color: var(--color-text-dark-primary);
+  color: var(--color-text-primary);
 }
 
 .seq-routines .seq-entry-preset > i {
@@ -289,10 +289,32 @@
   color: var(--color-text-hyperlink, #ff6400);
 }
 
-/* Routine sheet: PF1's item-sheet styles do the layout; these cover what PF1 styles
-   through its V1 editor wrapper, which the `<prose-mirror>` element doesn't use. */
-.seq-routine-sheet .sheet-header img.profile {
+/* The routines in the sheet's Quick Actions strip: one element for the sheet, no box of its own. */
+.seq-routine-quicks {
+  display: contents;
+}
+
+/* Routine sheet: PF1's item-sheet styles do the layout, but place the sidebar, tabs, and body by
+   the names of PF1's own sheet parts. */
+.seq-routine-sheet .window-content > .sheet-header {
+  grid-area: header;
+}
+
+.seq-routine-sheet .window-content > .sidebar {
+  grid-area: sidebar;
+}
+
+.seq-routine-sheet .window-content > .tab {
+  grid-area: content;
+}
+
+.seq-routine-sheet .sheet-header img.profile[data-action] {
   cursor: pointer;
+}
+
+.seq-routine-sheet .tab.description.active {
+  display: flex;
+  flex-direction: column;
 }
 
 .seq-routine-sheet .tab.description prose-mirror {
@@ -300,43 +322,41 @@
   min-height: 10rem;
 }
 
-/* Core styles the editor's toggle only under `.app` (V1 windows); an AppV2 window is
-   `.application`, so without this it falls back to the generic AppV2 button. Mirrors the
-   V1 look: a small pencil that appears on hover. No font-family here: on a button it
-   overrides Font Awesome's and turns the icon into a box. */
-.seq-routine-sheet prose-mirror button.toggle {
-  display: none;
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: var(--form-field-height, 26px);
-  height: var(--form-field-height, 26px);
-  min-height: 0;
-  line-height: var(--form-field-height, 26px);
-  margin: 0 1px;
-  padding: 0;
-  background: rgba(255, 255, 240, 0.8);
-  border: 1px solid var(--color-border-light-primary, #b5b3a4);
-  border-radius: 3px;
-  box-shadow: none;
-  color: var(--color-text-dark-primary, #191813);
-  font-size: var(--font-size-14, 14px);
-  cursor: pointer;
+/* ==========================================================================
+ *  Attack dialog: the Sequential attack checkbox and the preset note, above the buttons.
+ * ========================================================================== */
+
+.action-dialog .seq-dialog-row {
+  flex: 0;
+  margin: 0;
 }
 
-.seq-routine-sheet prose-mirror:hover button.toggle:enabled {
-  display: block;
+.action-dialog .seq-dialog-row > label.checkbox {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.action-dialog .seq-dialog-row input[type="checkbox"] {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.action-dialog .seq-preset-note {
+  flex: 0;
+  margin: 0;
 }
 
 /* ==========================================================================
- *  Default theme — amber on dark
+ *  Default theme: amber on dark
  *
  *  Matches the other PF1 modules by this author (exploration, monster harvesting,
  *  token randomizer, critical effects): amber accent, translucent-white text on dark
  *  panels, flat separators, amber-gradient primary buttons.
  *
- *  Every colour is stated rather than inherited. The tracker carries no `pf1` class,
- *  and — like the critical-effects resolution dialog — it should not change character
+ *  Every color is stated rather than inherited. The tracker carries no `pf1` class,
+ *  and, like the critical-effects resolution dialog, it should not change character
  *  if the client switches between Foundry's light and dark themes.
  * ========================================================================== */
 
@@ -403,7 +423,7 @@
   color: var(--seq-faint);
 }
 
-/* Pending (future attacks) — the resting state, nothing to add. */
+/* Pending (future attacks): the resting state, nothing to add. */
 
 /* Current attack */
 .seq-theme-amber .seq-attack-row.seq-current {
@@ -437,7 +457,7 @@
   text-decoration-color: rgba(255, 255, 255, 0.25);
 }
 
-/* Skipped attacks — a desaturated amber, so "set aside" reads as related to the accent
+/* Skipped attacks: a desaturated amber, so "set aside" reads as related to the accent
    without competing with the solid amber the current row uses. */
 .seq-theme-amber .seq-attack-row.seq-skipped {
   color: var(--seq-faint);
@@ -496,14 +516,14 @@
   color: #fff;
 }
 
-/* Cancel throws the sequence away — give it the destructive hover the other modules use. */
+/* Cancel throws the sequence away: give it the destructive hover the other modules use. */
 .seq-theme-amber .seq-cancel-btn:hover:not(:disabled) {
   background: rgba(200, 60, 60, 0.35);
   border-color: rgba(200, 60, 60, 0.5);
   color: #ffdada;
 }
 
-/* Primary: whichever button advances the sequence — Roll Next / Roll Final, then Done. */
+/* Primary: whichever button advances the sequence: Roll Next / Roll Final, then Done. */
 .seq-theme-amber .seq-next-btn,
 .seq-theme-amber .seq-close-btn {
   background: linear-gradient(to bottom, #c08030, #a06820);
@@ -629,7 +649,7 @@
 }
 
 /* ==========================================================================
- *  Legacy theme — the module's original palette
+ *  Legacy theme: the module's original palette
  *
  *  Kept verbatim behind the "Use Legacy Theme" setting: blue current attack, green
  *  resolved, gold skipped, and translucent tinted buttons.

@@ -6,8 +6,11 @@
  * here creates, changes or deletes an item. See DESIGN.md §10a.
  */
 
-const MODULE_ID = "pf1-sequential-attacks";
-const FLAG = "routines";
+import { registerSheetSection } from "../common/sheet/inject.mjs";
+import { MODULE_ID, canJoinSequence } from "./owners.mjs";
+import { presetConfig } from "./pipeline.mjs";
+import { DERIVED_FLAG, FLAG, registerPresetMigration } from "./migrate-presets.mjs";
+
 const TEMPLATE = "modules/pf1-sequential-attacks/src/templates/attack-routines.hbs";
 const SHEET_TEMPLATE = "modules/pf1-sequential-attacks/src/templates/routine-sheet.hbs";
 const DRAG_ROUTINE = "pf1-sequential-attacks.routine";
@@ -49,8 +52,6 @@ function updateRoutine(actor, routineId, change) {
 
 // ---- Derived routines (DESIGN.md §10b) ---- //
 
-const DERIVED_FLAG = "derived";
-
 /** Provider id → `{ routines(actor) }`, in registration order. */
 const providers = new Map();
 
@@ -59,7 +60,8 @@ const providers = new Map();
  * is called on every sheet render, use, and quickbar build, so it must be synchronous and
  * cheap, and return only routines the actor can use now:
  * `[{ key, name, img, entries: [{ itemId, actionId, force, linkFullAttack }] }]`. `force`
- * holds dialog form keys the provider decides, laid over the entry's preset. `linkFullAttack`
+ * holds attack-dialog options the provider decides (PF1's `ActionUseConfiguration` keys, or
+ * another module's own), laid over the entry's preset. `linkFullAttack`
  * makes the entry take Single or Full from the routine's first block (DESIGN.md §10.5).
  *
  * @param {string} id - Usually the module id. No ":" allowed.
@@ -147,14 +149,11 @@ async function updateDerived(actor, routineId, change) {
   if (!providerId) return;
   const settings = _derivedSettings(actor, providerId, key);
   if (change(settings) === false) return;
-  const path = `flags.${MODULE_ID}.${DERIVED_FLAG}.${providerId}.${key}`;
-  const update = { [path]: settings };
   for (const itemId of Object.keys(settings.presets ?? {})) {
-    if (actor.items.get(itemId)) continue;
-    delete settings.presets[itemId];
-    update[`${path}.presets.-=${itemId}`] = null;
+    if (!actor.items.get(itemId)) delete settings.presets[itemId];
   }
-  await actor.update(update);
+  // Replaced whole, so an option missing from a new preset doesn't survive from the old one.
+  await actor.update({ [`flags.${MODULE_ID}.${DERIVED_FLAG}.${providerId}.${key}`]: _replace(settings) });
 }
 
 /** One saved field of either kind of routine. */
@@ -219,12 +218,12 @@ async function useRoutine(routineId, { subject = null, actorId = null, shift = n
   if (!found) {
     // A derived routine is asked for again here, so one drawn earlier may be gone now.
     const key = _splitDerivedId(routineId) ? "SEQ.Warn.DerivedUnavailable" : "SEQ.Warn.RoutineNotFound";
-    ui.notifications.warn(game.i18n.localize(key));
+    ui.notifications.warn(_loc(key));
     return null;
   }
   const { routine, who } = found;
   if (!routine.entries.length) {
-    ui.notifications.warn(game.i18n.format("SEQ.Warn.RoutineEmpty", { name: routine.name }));
+    ui.notifications.warn(_loc("SEQ.Warn.RoutineEmpty", { name: routine.name }));
     return null;
   }
 
@@ -264,9 +263,9 @@ function _findRoutine(routineId, subject, actorId) {
 // ---- Presets ---- //
 
 /**
- * Edit an entry's preset: a real item.use() in capture mode shows the real attack dialog
- * (after PF1's action picker for an item with several actions), and the module's wrapper
- * hands back the choices without anything resolving (DESIGN.md §10a "Presets").
+ * Edit an entry's preset: a real item.use() shows the real attack dialog (after PF1's action
+ * picker for an item with several actions), and pipeline.mjs hands back the choices without
+ * anything resolving (DESIGN.md §10a "Presets").
  *
  * @param {Actor} actor
  * @param {string} routineId
@@ -278,36 +277,48 @@ async function editPreset(actor, routineId, entryId, token) {
   const { entry } = _findEntry(_allRoutines(actor), routineId, entryId);
   const item = entry ? actor.items.get(entry.itemId) : null;
   if (!item) return;
-  // A derived entry's action is the provider's, and its forced keys show as they will apply.
-  const actionId = derived ? entry.actionId || undefined : undefined;
-  const presets = derived ? _presetsWithForce(entry) : (entry.presets ?? {});
 
-  const result = await new Promise((resolve) => {
-    let captured = false;
-    const capture = (value) => {
-      captured = true;
-      resolve(value);
-    };
-    item
-      .use({ actionId, skipDialog: false, token: token ?? undefined, options: { sequentialAttacks: { capture, presets } } })
-      .then(() => {
-        // Unreported means another module's wrapper resolved the use before this one ran.
-        if (!captured) {
-          ui.notifications.warn(game.i18n.format("SEQ.Warn.PresetOutside", { name: item.name }));
-          resolve(null);
-        }
-      })
-      .catch((err) => {
-        console.error(`${MODULE_ID} | Preset capture for "${item.name}" threw.`, err);
-        if (!captured) resolve(null);
-      });
-  });
-  if (!result) return;
+  const marker = {
+    preset: true,
+    // A derived entry's forced options show as they will apply.
+    presets: derived ? _presetsWithForce(entry) : (entry.presets ?? {}),
+    reached: false,
+    rendered: false,
+    captured: null,
+  };
+  try {
+    const result = await item.use({
+      // A derived entry's action is the provider's.
+      actionId: derived ? entry.actionId || undefined : undefined,
+      skipDialog: false,
+      token: token ?? undefined,
+      // An item that is spent or off can still have its preset edited.
+      cost: 0,
+      ignore: { prepared: true, disabled: true },
+      sequentialAttacks: marker,
+    });
+    if (result === null) return; // the action picker was cancelled
+  } catch (err) {
+    console.error(`${MODULE_ID} | Editing the preset for "${item.name}" failed.`, err);
+    return;
+  }
+  if (!marker.reached) {
+    // Another module's wrapper resolved the use before this one ran.
+    ui.notifications.warn(_loc("SEQ.Warn.PresetOutside", { name: item.name }));
+    return;
+  }
+  if (!marker.captured) return;
+  if (!marker.rendered) {
+    ui.notifications.warn(_loc("SEQ.Warn.PresetNoDialog", { name: item.name }));
+    return;
+  }
 
+  const actionId = marker.captured.action.id;
+  const preset = presetConfig(marker.captured);
   if (derived) {
     await updateDerived(actor, routineId, (settings) => {
       settings.presets ??= {};
-      settings.presets[item.id] = { ...(settings.presets[item.id] ?? {}), [result.actionId]: result.form };
+      settings.presets[item.id] = { ...(settings.presets[item.id] ?? {}), [actionId]: preset };
     });
     return;
   }
@@ -315,36 +326,22 @@ async function editPreset(actor, routineId, entryId, token) {
   await updateRoutines(actor, (routines) => {
     const { entry: target } = _findEntry(routines, routineId, entryId);
     if (!target) return false;
-    target.actionId = result.actionId;
-    target.presets = { ...(target.presets ?? {}), [result.actionId]: result.form };
+    target.actionId = actionId;
+    target.presets = { ...(target.presets ?? {}), [actionId]: preset };
   });
 }
 
 // ---- Combat tab ---- //
 
 /**
- * Whether an item can be a routine entry: the same rule startSequence() applies, checked
- * at drop time so a routine never holds an entry that would always be dropped.
+ * Row data for one entry, matching PF1's combat rows. Everything comes from the entry's
+ * action, which may not be the item's default.
  */
-function _canBeEntry(item) {
-  if (!item?.hasAction) return false;
-  if (item.type === "consumable") return false;
-  if (item.type === "feat" && item.subType === "classFeat") return false;
-  return true;
-}
-
-/**
- * Row data for one entry, matching PF1's combat rows. Charges, ammo and type come from
- * the sheet's own item preparation; Attacks / Damage / Range from the entry's action, which
- * may not be the item's default.
- */
-function _entryView(sheet, actor, entry) {
+function _entryView(actor, entry) {
   const item = actor.items.get(entry.itemId);
-  if (!item) {
-    return { id: entry.id, missing: true, name: game.i18n.localize("SEQ.Routine.Missing"), img: FALLBACK_IMG };
-  }
+  if (!item) return { id: entry.id, missing: true, name: _loc("SEQ.Routine.Missing"), img: FALLBACK_IMG };
 
-  const data = sheet._prepareItem?.(item) ?? {};
+  const { system } = item;
   const action = (entry.actionId && item.actions?.get(entry.actionId)) || item.defaultAction;
 
   let attackSummary = "";
@@ -361,24 +358,24 @@ function _entryView(sheet, actor, entry) {
     }
   }
 
+  const usesAmmo = !!action?.ammo?.type && action.ammo.cost > 0;
   return {
     id: entry.id,
     name: item.name,
     img: item.img,
     actionName: item.actions?.size > 1 ? action?.name : null,
-    // For astora-mod's Usage column, from the entry's own action rather than the default.
+    // For astora-mod's Usage column.
     activation: action ? item.getLabels?.({ actionId: action.id })?.activation ?? "" : "",
     action,
     hasAttack: !!action?.hasAttack,
     attackSummary,
     hasDamage: !!action?.hasDamage,
     hasRange: !!action?.hasRange,
-    isCharged: data.isCharged,
-    charges: data.charges,
-    maxCharges: data.maxCharges,
-    noMaxCharges: data.noMaxCharges,
-    usesAmmo: data.usesAmmo && action?.ammo?.cost > 0,
-    ammoRemaining: data.ammoRemaining,
+    isCharged: system.isCharged,
+    charges: system.isCharged ? system.charges : null,
+    maxCharges: system.isCharged && Number.isFinite(system.maxCharges) ? system.maxCharges : null,
+    usesAmmo,
+    ammoRemaining: usesAmmo ? item.defaultAmmo?.system.quantity ?? 0 : null,
     hasPreset: !!(action && entry.presets?.[action.id]),
   };
 }
@@ -393,61 +390,51 @@ function _routineImg(actor, routine) {
   return FALLBACK_IMG;
 }
 
-Hooks.on("renderActorSheetPF", async (sheet, html) => {
-  const actor = sheet.actor;
-  if (!actor) return;
-  const root = html instanceof HTMLElement ? html : html[0];
-
-  _injectSheetQuickActions(sheet, root);
-
-  const groups = root?.querySelector('.tab[data-tab="combat"] .item-groups-list');
-  if (!groups) return;
-
-  // V1 fires render hooks synchronously, most specific class first, so the parent-class
-  // hooks (astora-mod's renderActorSheet, which adds the Usage column) run after this one.
-  // Yield once so they finish before the column check below.
-  await null;
-  // astora-mod adds the Usage column after Charges; match it only when it is there.
-  const showUsage = !!groups.querySelector(".item-list-header > .item-usage");
-
-  const collapsed = _collapsedSet();
-  const routines = _allRoutines(actor).map((routine) => {
-    const key = `${actor.uuid}:${routine.id}`;
-    return {
+registerSheetSection({
+  id: `${MODULE_ID}.routines`,
+  host: "actor",
+  part: "combat",
+  anchor: ".attacks-body > .item-groups-list",
+  position: "afterbegin",
+  required: true,
+  // Using a routine works in Play mode; changing one follows the sheet's Edit mode, as items do.
+  render: async (sheet) => {
+    const { actor } = sheet;
+    // astora-mod adds its Usage column on the same render hook, and may run after this one.
+    await null;
+    const showUsage = !!sheet.element?.querySelector(
+      '[data-application-part="combat"] .item-list-header > .item-usage'
+    );
+    const collapsed = _collapsedSet();
+    const routines = _allRoutines(actor).map((routine) => ({
       ...routine,
       img: _routineImg(actor, routine),
-      collapsed: collapsed.has(key),
-      entries: routine.entries.map((entry) => _entryView(sheet, actor, entry)),
-    };
-  });
-
-  const markup = await foundry.applications.handlebars.renderTemplate(TEMPLATE, {
-    routines,
-    owner: actor.isOwner,
-    showUsage,
-  });
-  // The sheet may have re-rendered while the template loaded.
-  if (!groups.isConnected) return;
-
-  const template = document.createElement("template");
-  template.innerHTML = markup.trim();
-  const section = template.content.firstElementChild;
-  groups.prepend(section);
-  _activateSection(sheet, section);
+      collapsed: collapsed.has(`${actor.uuid}:${routine.id}`),
+      entries: routine.entries.map((entry) => _entryView(actor, entry)),
+    }));
+    return foundry.applications.handlebars.renderTemplate(TEMPLATE, {
+      routines,
+      edit: !!sheet.isEdit,
+      play: !!sheet.isPlay,
+      showUsage,
+    });
+  },
+  activate: (sheet, section, { signal, editable }) => _activateSection(sheet, section, signal, editable),
 });
 
 /**
  * @param {ActorSheet} sheet
  * @param {HTMLElement} section - The injected `ol.seq-routines`.
+ * @param {AbortSignal} signal - Aborted when the section is replaced.
+ * @param {boolean} editable - The sheet is in Edit mode.
  */
-function _activateSection(sheet, section) {
-  const actor = sheet.actor;
-  const owner = actor.isOwner;
-  const token = sheet.token ?? null;
+function _activateSection(sheet, section, signal, editable) {
+  const { actor } = sheet;
+  const token = actor.token ?? null;
   const routineIdOf = (el) => el.closest("[data-routine-id]")?.dataset.routineId;
   const entryIdOf = (el) => el.closest("[data-entry-id]")?.dataset.entryId;
   const on = (selector, event, handler) => {
-    for (const el of section.querySelectorAll(selector)) el.addEventListener(event, handler);
+    for (const el of section.querySelectorAll(selector)) el.addEventListener(event, handler, { signal });
   };
 
   // Collapse toggles the rows in place; no sheet re-render.
@@ -474,13 +461,13 @@ function _activateSection(sheet, section) {
     event.dataTransfer.setData("text/plain", JSON.stringify(data));
   });
 
-  if (!owner) return;
+  if (!editable) return;
 
   on(".seq-routine-create", "click", () => {
     updateRoutines(actor, (routines) => {
       routines.push({
         id: foundry.utils.randomID(),
-        name: game.i18n.localize("SEQ.Routine.DefaultName"),
+        name: _loc("SEQ.Routine.DefaultName"),
         img: null,
         description: "",
         quickbar: true,
@@ -499,8 +486,8 @@ function _activateSection(sheet, section) {
     const current = getRoutines(actor).find((r) => r.id === routineId);
     if (!current) return;
     const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: game.i18n.localize("SEQ.Routine.Delete") },
-      content: `<p>${game.i18n.format("SEQ.Routine.DeleteConfirm", { name: foundry.utils.escapeHTML(current.name) })}</p>`,
+      window: { title: _loc("SEQ.Routine.Delete") },
+      content: `<p>${_loc("SEQ.Routine.DeleteConfirm", { name: foundry.utils.escapeHTML(current.name) })}</p>`,
       rejectClose: false,
     });
     if (!confirmed) return;
@@ -518,7 +505,7 @@ function _activateSection(sheet, section) {
 
   on(".seq-entry-open", "click", (event) => {
     const { entry } = _findEntry(_allRoutines(actor), routineIdOf(event.currentTarget), entryIdOf(event.currentTarget));
-    actor.items.get(entry?.itemId)?.sheet.render(true, { focus: true });
+    actor.items.get(entry?.itemId)?.sheet.render({ force: true });
   });
 
   on(".seq-entry-remove", "click", (event) => {
@@ -570,8 +557,9 @@ async function _onDropOnRoutine(actor, data, routineId, beforeEntryId) {
     // Only items already on this actor; anything else is not a routine's business.
     const item = data.uuid ? fromUuidSync(data.uuid) : null;
     if (!item || item.parent?.uuid !== actor.uuid) return;
-    if (!_canBeEntry(item)) {
-      ui.notifications.warn(game.i18n.format("SEQ.Warn.RoutineItemType", { name: item.name }));
+    // The rule startSequence() applies, so a routine never holds an entry that would be left out.
+    if (!item.hasAction || !canJoinSequence(item)) {
+      ui.notifications.warn(_loc("SEQ.Warn.RoutineItemType", { name: item.name }));
       return;
     }
     moving = { id: foundry.utils.randomID(), itemId: item.id, actionId: null, presets: {} };
@@ -599,10 +587,9 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
  * Edit window for one routine, laid out like PF1's item sheet so it reads as familiar:
  * image and name in the header, Quickbar and Quick roll in the sidebar, a Description tab.
  *
- * PF1 scopes its item-sheet layout as `.pf1.sheet.item form > header` / `form > .sidebar`
- * under `.pf1.sheet .window-content`, so the root stays a div carrying those classes and
- * the template supplies its own `<form>`. Each field saves on its own change; nothing
- * re-renders except after the description, so an open editor is never wiped by another field.
+ * PF1 lays its item sheets out as a grid of the window content's children, so the template is
+ * a `root` part and its elements land there directly. Each field saves on its own change;
+ * nothing re-renders except after the description, so an open editor is never wiped.
  */
 class RoutineSheet extends HandlebarsApplicationMixin(ApplicationV2) {
   /**
@@ -616,18 +603,15 @@ class RoutineSheet extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static DEFAULT_OPTIONS = {
-    // theme-light: v13 forces it on every V1 window, PF1's sheets included, but an AppV2
-    // window otherwise inherits the interface's dark scheme and its inputs and editor
-    // toolbar stop matching the item sheet beside it.
-    classes: ["pf1", "sheet", "item", "seq-routine-sheet", "themed", "theme-light"],
-    tag: "div",
+    classes: ["pf1", "sheet", "item", "editable", "seq-routine-sheet"],
+    tag: "form",
     window: { icon: "fa-solid fa-list-ol", resizable: true },
     position: { width: 740, height: 620 },
     actions: { editImage: RoutineSheet.#onEditImage },
   };
 
   static PARTS = {
-    body: { template: SHEET_TEMPLATE },
+    body: { template: SHEET_TEMPLATE, root: true },
   };
 
   static idFor(actor, routineId) {
@@ -645,7 +629,7 @@ class RoutineSheet extends HandlebarsApplicationMixin(ApplicationV2) {
     return _allRoutines(this.actor).find((r) => r.id === this.routineId);
   }
 
-  /** @override — PF1's own "Item – Actor" title format. */
+  /** @override – PF1's own "Item – Actor" title format. */
   get title() {
     return `${this.routine?.name ?? ""} – ${this.actor.name}`;
   }
@@ -674,8 +658,8 @@ class RoutineSheet extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   _onRender(context, options) {
     super._onRender(context, options);
-    const form = this.element.querySelector("form");
-    form.addEventListener("submit", (event) => event.preventDefault());
+    // The part's content is replaced on every render, so these never pile up.
+    const form = this.element;
 
     form.querySelector('input[name="name"]').addEventListener("change", async (event) => {
       const name = event.currentTarget.value.trim();
@@ -743,39 +727,53 @@ function _bindQuickAction(el, actor, routineId, subject) {
   });
   el.addEventListener("contextmenu", async (event) => {
     event.preventDefault();
-    await actor.sheet.render(true, { focus: true });
-    actor.sheet.activateTab?.("combat");
+    await actor.sheet.render({ force: true });
+    actor.sheet.changeTab("combat", "primary");
   });
 }
 
-/** The sheet's Quick Actions strip, after PF1's own items. */
-function _injectSheetQuickActions(sheet, root) {
-  const list = root?.querySelector("ol.quick-actions");
-  if (!list) return;
-  const actor = sheet.actor;
-  for (const routine of _quickRoutines(actor)) {
-    const li = document.createElement("li");
-    li.className = "item seq-routine-quick";
-    li.dataset.routineId = routine.id;
-    li.dataset.tooltip = routine.name;
-    const img = document.createElement("img");
-    img.src = _routineImg(actor, routine);
-    li.append(img);
-    _bindQuickAction(li, actor, routine.id, sheet.token ?? actor);
-    list.append(li);
-  }
-}
+/** The sheet's Quick Actions strip, after PF1's own items; like those, it does nothing in Edit mode. */
+registerSheetSection({
+  id: `${MODULE_ID}.quick-actions`,
+  host: "actor",
+  part: "summary",
+  anchor: ".quick-actions > ol",
+  position: "beforeend",
+  required: true,
+  render: (sheet) => {
+    const { actor } = sheet;
+    const routines = _quickRoutines(actor);
+    if (!routines.length) return null;
+    const group = document.createElement("div");
+    group.className = "seq-routine-quicks";
+    for (const routine of routines) {
+      const li = document.createElement("li");
+      li.className = "item seq-routine-quick";
+      li.classList.toggle("disabled", !sheet.isPlay);
+      li.dataset.routineId = routine.id;
+      li.dataset.type = "attack"; // PF1 colors the border by item type
+      li.dataset.tooltip = "";
+      li.ariaLabel = routine.name;
+      const img = document.createElement("img");
+      img.src = _routineImg(actor, routine);
+      img.inert = true;
+      li.append(img);
+      if (sheet.isPlay) _bindQuickAction(li, actor, routine.id, actor.token ?? actor);
+      group.append(li);
+    }
+    return group;
+  },
+});
 
 // Token HUD. PF1 adds its own quick-actions column in _onRender, before this hook, and
 // skips it entirely when the actor has no item quick actions; build it in that case.
-Hooks.on("renderTokenHUD", (hud, html) => {
+Hooks.on("renderTokenHUD", (hud, root) => {
   const tokenDoc = hud.object?.document;
   const actor = tokenDoc?.actor;
   if (!actor) return;
   const routines = _quickRoutines(actor);
   if (!routines.length) return;
 
-  const root = html instanceof HTMLElement ? html : html[0];
   let column = root.querySelector(".col.actions .below");
   if (!column) {
     const middle = root.querySelector(".col.middle");
@@ -792,7 +790,8 @@ Hooks.on("renderTokenHUD", (hud, html) => {
     const el = document.createElement("div");
     el.className = "control-icon token-quick-action seq-routine-quick";
     el.dataset.routineId = routine.id;
-    el.dataset.tooltip = routine.name;
+    el.dataset.tooltip = "";
+    el.ariaLabel = routine.name;
     const img = document.createElement("img");
     img.src = _routineImg(actor, routine);
     img.width = 36;
@@ -842,7 +841,8 @@ Hooks.once("init", () => {
     registerRoutineProvider,
     unregisterRoutineProvider,
   };
-  // Cached up front so the section lands in the same frame as the sheet and the
-  // scroll position PF1 restores after a render doesn't jump.
+  // Cached up front so the section lands in the same frame as the sheet.
   foundry.applications.handlebars.loadTemplates([TEMPLATE, SHEET_TEMPLATE]);
 });
+
+registerPresetMigration();
