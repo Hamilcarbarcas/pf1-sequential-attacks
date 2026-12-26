@@ -188,6 +188,9 @@ let areaCancelled = false;
 globalThis.pf1 = {
   components: { ActionUse },
   const: { ACTION_ERRORS: {} },
+  // What the kit's keepIds() patches.
+  models: { item: { abstract: { BaseItemModel: class { static migrateData(source) { return source; } } } } },
+  utils: { internal: { addWithUniqueId() {} } },
   dice: { RollPF: { safeRollSync: (f) => ({ total: f.split("+").reduce((n, x) => n + Number.parseInt(x), 0) }) } },
 };
 globalThis.libWrapper = {
