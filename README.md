@@ -52,7 +52,7 @@ This setting affects appearance only. Note that the default theme states its own
 
 ### During an Attack
 When you have multiple attacks in a full attack sequence and sequential mode is enabled:
-1. The attack dialog appears as normal, with the **Sequential attack** checkbox above its buttons
+1. The attack dialog appears as normal, with the **Sequential attack** checkbox under its attack list
 2. After confirming the dialog with the box ticked, a sequential tracker shows all your attacks
 3. Click **"Roll Next Attack"** to roll the current attack and post it to chat
 4. **"Replace Attack"** to use a combat maneuver or other action in place of the current attack (see [Replacing an attack](#replacing-an-attack))

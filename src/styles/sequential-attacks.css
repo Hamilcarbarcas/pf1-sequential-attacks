@@ -323,7 +323,8 @@
 }
 
 /* ==========================================================================
- *  Attack dialog: the Sequential attack checkbox and the preset note, above the buttons.
+ *  Attack dialog: the Sequential attack checkbox under the attack list, and the preset note above
+ *  the buttons.
  * ========================================================================== */
 
 .action-dialog .seq-dialog-row {

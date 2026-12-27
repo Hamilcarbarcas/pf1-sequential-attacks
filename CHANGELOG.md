@@ -16,6 +16,7 @@ charges, damage, areas and chat cards are PF1's own.
 
 - **Every card is a full PF1 use.** The system's hooks, and modules that listen to them, see each
   attack as it is rolled.
+- **The Sequential attack checkbox sits under the dialog's attack list**, not above the buttons.
 - **The dialog's attack selection counts.** Tick two of four attacks and use Selected, and the
   tracker holds those two.
 - **Manyshot shares the first attack's row and card**, as in PF1 v12. Ticking Manyshot alone no

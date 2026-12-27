@@ -738,7 +738,7 @@ function onRenderDialog(app, _element, _context, options) {
     draft.rendered = true;
     if (options?.isFirstRender && draft.kind !== "use") fillStored(app);
     if (draft.kind === "edit") dressEdit(root);
-    else if (draft.kind === "preset") addAboveButtons(root, "seq-preset-note", presetNote);
+    else if (draft.kind === "preset") addPresetNote(root);
     else if (draft.kind === "batch") dressLinked(root, draft.linked);
     else if (!draft.inert) dressCheckbox(root, actionUse, draft);
   } catch (err) {
@@ -746,50 +746,48 @@ function onRenderDialog(app, _element, _context, options) {
   }
 }
 
-/** Put one element above the buttons. It sits outside PF1's parts, so re-renders keep it. */
-function addAboveButtons(root, className, build) {
-  const existing = root.querySelector(`.${className}`);
-  if (existing) return existing;
-  const footer = root.querySelector('[data-application-part="footer"]');
-  if (!footer) return null;
-  const element = build();
-  element.classList.add(className);
-  footer.before(element);
-  return element;
-}
-
-function presetNote() {
+/** The preset note, above the buttons. It sits outside PF1's parts, so re-renders keep it. */
+function addPresetNote(root) {
+  if (root.querySelector(".seq-preset-note")) return;
   const note = document.createElement("p");
-  note.className = "hint";
+  note.className = "hint seq-preset-note";
   note.textContent = _loc("SEQ.Dialog.PresetNote");
-  return note;
+  root.querySelector('[data-application-part="footer"]')?.before(note);
 }
 
-/** The Sequential attack checkbox (DESIGN.md §5.1). */
+/**
+ * The Sequential attack checkbox (DESIGN.md §5.1), under the attack list. An action with no attack
+ * roll has no list; there it goes above the message mode. PF1 replaces the main part on every
+ * change, so the row is built again on each render.
+ */
 function dressCheckbox(root, actionUse, draft) {
   // Haste and Rapid Shot change the list, and the box follows until the user sets it.
   if (draft.followCount && !draft.touched) {
     draft.checked = actionUse.shared.attacks.filter((atk) => atk.type !== "manyshot").length > 1;
   }
-  const row = addAboveButtons(root, "seq-dialog-row", () => {
-    const element = document.createElement("div");
-    element.className = "form-group";
-    const label = document.createElement("label");
-    label.className = "checkbox";
-    // No name: the choice belongs to this use, not to the config PF1 collects.
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.addEventListener("change", (event) => {
-      event.stopPropagation();
-      draft.checked = input.checked;
-      draft.touched = true;
-    });
-    label.append(input, ` ${_loc(draft.joining ? "SEQ.Dialog.Join" : "SEQ.Dialog.Start")}`);
-    element.append(label);
-    return element;
+  root.querySelector(".seq-dialog-row")?.remove();
+  const row = document.createElement("div");
+  row.className = "form-group seq-dialog-row";
+  const label = document.createElement("label");
+  label.className = "checkbox";
+  // No name: the choice belongs to this use, not to the config PF1 collects.
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.checked = draft.checked;
+  input.addEventListener("change", (event) => {
+    event.stopPropagation();
+    draft.checked = input.checked;
+    draft.touched = true;
   });
-  const input = row?.querySelector("input");
-  if (input) input.checked = draft.checked;
+  label.append(input, ` ${_loc(draft.joining ? "SEQ.Dialog.Join" : "SEQ.Dialog.Start")}`);
+  row.append(label);
+
+  const main = root.querySelector('[data-application-part="main"]');
+  const attacks = main?.querySelector(".attacks");
+  const modeRow = main?.querySelector('select[name="messageMode"]')?.closest(".form-group");
+  if (attacks) attacks.after(row);
+  else if (modeRow) modeRow.before(row);
+  else root.querySelector('[data-application-part="footer"]')?.before(row);
 }
 
 const buttonOf = (root, action) => root.querySelector(`footer [data-action="${action}"]`);
