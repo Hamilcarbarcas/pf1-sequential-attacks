@@ -14,7 +14,6 @@ import { replaceAvailable, replacementCandidates } from "./replace-attack.mjs";
 /*  Settings                                    */
 /* -------------------------------------------- */
 
-const SETTING_LEGACY_THEME = "legacyTheme";
 
 // Our saved routines name actions by id: PF1 v12 must keep the ids when it converts v11 data.
 Hooks.once("init", keepIds);
@@ -32,16 +31,6 @@ Hooks.once("init", () => {
       always: "SEQ.Settings.Mode.Always",
     },
     default: "always",
-  });
-
-  // Picks the palette the tracker window is stamped with (sequential-attacks.css).
-  game.settings.register(MODULE_ID, SETTING_LEGACY_THEME, {
-    name: "SEQ.Settings.LegacyTheme.Name",
-    hint: "SEQ.Settings.LegacyTheme.Hint",
-    scope: "client",
-    config: true,
-    type: Boolean,
-    default: false,
   });
 
   const module = game.modules.get(MODULE_ID);
@@ -154,10 +143,8 @@ class SequentialAttackTracker extends HandlebarsApplicationMixin(ApplicationV2) 
    * @param {TokenDocument|Actor|Item} owner - From sequenceOwner(). One open tracker per owner.
    */
   constructor(owner) {
-    // ApplicationV2 joins `classes` with the defaults and keys instances by id, so the palette
-    // and the per-owner id both go through super().
-    const theme = game.settings.get(MODULE_ID, SETTING_LEGACY_THEME) ? "seq-theme-legacy" : "seq-theme-amber";
-    super({ id: `pf1-sequential-attack-tracker-${owner.uuid.replaceAll(".", "-")}`, classes: [theme] });
+    // ApplicationV2 keys instances by id, so the per-owner id goes through super().
+    super({ id: `pf1-sequential-attack-tracker-${owner.uuid.replaceAll(".", "-")}` });
     this.owner = owner;
     /** @type {SequenceBlock[]} */
     this.blocks = [];

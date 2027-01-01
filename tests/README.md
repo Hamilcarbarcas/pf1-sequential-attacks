@@ -8,4 +8,4 @@ cd ../../tools/quench && node run.mjs quench-tests.mod.pf1-sequential-attacks --
 | File | Covers |
 | --- | --- |
 | `sequence.test.mjs` | The capture, step and replay flow; preset conversion |
-| `tools/quench/module/mods/pf1-sequential-attacks.mjs` | A full attack through the tracker: cards, bonuses, charges, scripts, targets, joining, routines, replacing an attack |
+| `tools/quench/module/mods/pf1-sequential-attacks.mjs` | The attack dialog's box, and a full attack through the tracker: cards, bonuses, charges, scripts, targets, joining, routines, replacing an attack |

@@ -397,7 +397,9 @@ registerSheetSection({
   anchor: ".attacks-body > .item-groups-list",
   position: "afterbegin",
   required: true,
-  // Using a routine works in Play mode; changing one follows the sheet's Edit mode, as items do.
+  // As with PF1's items: using, opening, and dragging work in Play mode, and so do presets; the
+  // other row controls are drawn in Edit mode only.
+  play: "interactive",
   render: async (sheet) => {
     const { actor } = sheet;
     // astora-mod adds its Usage column on the same render hook, and may run after this one.
@@ -416,6 +418,7 @@ registerSheetSection({
       routines,
       edit: !!sheet.isEdit,
       play: !!sheet.isPlay,
+      editable: !!sheet.isEditable,
       showUsage,
     });
   },
@@ -426,7 +429,7 @@ registerSheetSection({
  * @param {ActorSheet} sheet
  * @param {HTMLElement} section - The injected `ol.seq-routines`.
  * @param {AbortSignal} signal - Aborted when the section is replaced.
- * @param {boolean} editable - The sheet is in Edit mode.
+ * @param {boolean} editable - The user may change this actor, in either mode.
  */
 function _activateSection(sheet, section, signal, editable) {
   const { actor } = sheet;
@@ -461,7 +464,21 @@ function _activateSection(sheet, section, signal, editable) {
     event.dataTransfer.setData("text/plain", JSON.stringify(data));
   });
 
+  const openItem = (el) => {
+    const { entry } = _findEntry(_allRoutines(actor), routineIdOf(el), entryIdOf(el));
+    actor.items.get(entry?.itemId)?.sheet.render({ force: true });
+  };
+  on(".seq-routine-entry", "contextmenu", (event) => {
+    event.preventDefault();
+    openItem(event.currentTarget);
+  });
+
   if (!editable) return;
+
+  on(".seq-routine", "contextmenu", (event) => {
+    event.preventDefault();
+    RoutineSheet.open(actor, routineIdOf(event.currentTarget));
+  });
 
   on(".seq-routine-create", "click", () => {
     updateRoutines(actor, (routines) => {
@@ -503,10 +520,7 @@ function _activateSection(sheet, section, signal, editable) {
     editPreset(actor, routineIdOf(event.currentTarget), entryIdOf(event.currentTarget), token);
   });
 
-  on(".seq-entry-open", "click", (event) => {
-    const { entry } = _findEntry(_allRoutines(actor), routineIdOf(event.currentTarget), entryIdOf(event.currentTarget));
-    actor.items.get(entry?.itemId)?.sheet.render({ force: true });
-  });
+  on(".seq-entry-open", "click", (event) => openItem(event.currentTarget));
 
   on(".seq-entry-remove", "click", (event) => {
     const routineId = routineIdOf(event.currentTarget);

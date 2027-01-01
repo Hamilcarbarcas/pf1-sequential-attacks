@@ -520,6 +520,21 @@ function reapplyChoices(actionUse, captured) {
   }
 }
 
+/**
+ * Build the attack list and keep the requested selection. PF1 drops requested attacks it doesn't
+ * find, before modules that wrap this method have added theirs (astora-mod's Extra Uses).
+ */
+function generateSelected(actionUse, generate) {
+  const { shared } = actionUse;
+  const requested = shared.config.attacks ?? [];
+  const result = generate();
+  if (requested.length && shared.fullAttack) {
+    const wanted = new Set([...requested, ...(shared.config.attacks ?? [])]);
+    shared.config.attacks = shared.attacks.map((atk) => atk.selectionId).filter((id) => wanted.has(id));
+  }
+  return result;
+}
+
 /** @this {ActionUse} */
 function generateAttacksWrapper(wrapped, ...args) {
   const { shared, action } = this;
@@ -528,7 +543,7 @@ function generateAttacksWrapper(wrapped, ...args) {
   if (marker?.step) {
     reapplyChoices(this, marker.block.captured);
     if (!marker.firstInSequence) shared.config.charge = false;
-    const result = wrapped(...args);
+    const result = generateSelected(this, () => wrapped(...args));
     restoreAmmo(this, marker.rows);
     if (marker.firstInSequence) addFirstAttackBonuses(this, marker);
     return result;
@@ -548,7 +563,7 @@ function generateAttacksWrapper(wrapped, ...args) {
   // Scripts around the dialog can push to these.
   shared.firstAttackBonus ??= [];
   shared.firstAttackDamageBonus ??= [];
-  const result = wrapped(...args);
+  const result = generateSelected(this, () => wrapped(...args));
   draft.inert = draft.kind === "use" && !action.hasAttack && shared.attacks.length <= 1;
   return result;
 }

@@ -57,7 +57,7 @@
   {{#each routine.entries as |entry|}}
   <li class="item flexrow seq-routine-child seq-routine-entry{{#unless routine.derived}} seq-drop-target{{/unless}}{{#if entry.missing}} seq-missing{{/if}}"
       data-routine-id="{{routine.id}}" data-entry-id="{{entry.id}}"
-      {{#if @root.edit}}{{#unless routine.derived}}draggable="true"{{/unless}}{{/if}} {{#if routine.collapsed}}hidden{{/if}}>
+      {{#if @root.editable}}{{#unless routine.derived}}draggable="true"{{/unless}}{{/if}} {{#if routine.collapsed}}hidden{{/if}}>
     <div class="item-image" style='background-image: url("{{entry.img}}")'></div>
     <div class="item-name">
       <h4>{{entry.name}}{{#if entry.actionName}} <span class="seq-entry-action">({{entry.actionName}})</span>{{/if}}</h4>
@@ -73,7 +73,7 @@
     </div>
     <div class="item-detail item-actions">
       <div class="item-action">
-        {{#if @root.edit}}{{#unless entry.missing}}
+        {{#if @root.editable}}{{#unless entry.missing}}
         <a class="item-control seq-entry-preset{{#if entry.hasPreset}} seq-has-preset{{/if}}"
            data-tooltip="{{#if entry.hasPreset}}SEQ.Routine.EditPresetSet{{else}}SEQ.Routine.EditPreset{{/if}}">
           <i class="fa-solid fa-sliders-h" inert></i>
@@ -103,7 +103,7 @@
   </li>
   {{else}}
   <li class="seq-routine-child seq-routine-empty seq-drop-target" data-routine-id="{{routine.id}}" {{#if routine.collapsed}}hidden{{/if}}>
-    {{localize (ifThen @root.edit "SEQ.Routine.Empty" "SEQ.Routine.EmptyPlay")}}
+    {{localize (ifThen @root.editable "SEQ.Routine.Empty" "SEQ.Routine.EmptyView")}}
   </li>
   {{/each}}
   {{/each}}

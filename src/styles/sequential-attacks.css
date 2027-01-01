@@ -1,10 +1,6 @@
 /* Sequential Attack Tracker (ApplicationV2): styles.
  *
- * Two palettes ship with the module, selected by the "Use Legacy Theme" client setting.
- * The setting stamps either `seq-theme-amber` (default) or `seq-theme-legacy` onto the
- * application frame. Structural rules both palettes share come first; every rule that
- * carries color lives in one of the two theme blocks below, so neither can bleed into
- * the other and the legacy look stays exactly as it was.
+ * Layout comes first; every rule that carries the tracker's color is in the theme section at the end.
  *
  * No bare `button` selectors and no `font-family` on buttons anywhere: an unscoped button
  * font rule overrides Font Awesome's and turns the window header's control glyphs into boxes.
@@ -92,7 +88,7 @@
 }
 
 /* "Roll Next" takes the room; Skip and Cancel stay narrow. Expressed through specificity
-   rather than !important so a theme block can still re-balance the row if it needs to. */
+   rather than !important. */
 .seq-attack-buttons button {
   flex: 1 1 0;
 }
@@ -212,7 +208,7 @@
   cursor: wait;
 }
 
-/* ---- Pulse animation for the current attack's icon (both themes) ---- */
+/* ---- Pulse animation for the current attack's icon ---- */
 
 @keyframes seq-pulse {
   0%, 100% { opacity: 1; }
@@ -350,18 +346,14 @@
 }
 
 /* ==========================================================================
- *  Default theme: amber on dark
+ *  Tracker colors: amber, following Foundry's light or dark applications theme
  *
- *  Matches the other PF1 modules by this author (exploration, monster harvesting,
- *  token randomizer, critical effects): amber accent, translucent-white text on dark
- *  panels, flat separators, amber-gradient primary buttons.
- *
- *  Every color is stated rather than inherited. The tracker carries no `pf1` class,
- *  and, like the critical-effects resolution dialog, it should not change character
- *  if the client switches between Foundry's light and dark themes.
+ *  Matches the other PF1 modules by this author: amber accent, flat separators,
+ *  amber-gradient primary buttons. Dark is the base; light only swaps the variables.
+ *  Every color is stated rather than inherited: the tracker carries no `pf1` class.
  * ========================================================================== */
 
-.seq-theme-amber {
+.sequential-attack-tracker-app {
   --seq-accent: #e8a63e;
   --seq-panel: rgba(0, 0, 0, 0.15);
   --seq-edge: rgba(255, 255, 255, 0.08);
@@ -369,32 +361,75 @@
   --seq-dim: rgba(255, 255, 255, 0.5);
   --seq-faint: rgba(255, 255, 255, 0.35);
   --seq-done: #51cf66;
+  --seq-window: rgba(20, 20, 26, 0.92);
+  --seq-strong: #fff;
+  --seq-badge: rgba(255, 255, 255, 0.08);
+  --seq-strike: rgba(255, 255, 255, 0.25);
+  --seq-accent-fill: rgba(232, 166, 62, 0.12);
+  --seq-accent-icon: rgba(232, 166, 62, 0.5);
+  --seq-accent-strike: rgba(232, 166, 62, 0.45);
+  --seq-accent-rail: rgba(232, 166, 62, 0.4);
+  --seq-accent-head: rgba(232, 166, 62, 0.6);
+  --seq-button: rgba(255, 255, 255, 0.06);
+  --seq-button-edge: rgba(255, 255, 255, 0.15);
+  --seq-button-hover: rgba(255, 255, 255, 0.12);
+  --seq-button-hover-edge: rgba(255, 255, 255, 0.25);
+  --seq-danger: rgba(200, 60, 60, 0.35);
+  --seq-danger-edge: rgba(200, 60, 60, 0.5);
+  --seq-danger-text: #ffdada;
 }
 
-.seq-theme-amber .window-content {
-  background: rgba(20, 20, 26, 0.92);
+/* Foundry puts the applications theme on the body. */
+body.theme-light .sequential-attack-tracker-app {
+  --seq-accent: #7d4700;
+  --seq-panel: rgba(0, 0, 0, 0.04);
+  --seq-edge: rgba(0, 0, 0, 0.16);
+  --seq-text: rgba(0, 0, 0, 0.85);
+  --seq-dim: rgba(0, 0, 0, 0.66);
+  --seq-faint: rgba(0, 0, 0, 0.56);
+  --seq-done: #24692f;
+  --seq-window: rgba(244, 239, 229, 0.96);
+  --seq-strong: #1f1608;
+  --seq-badge: rgba(0, 0, 0, 0.08);
+  --seq-strike: rgba(0, 0, 0, 0.3);
+  --seq-accent-fill: rgba(200, 125, 20, 0.16);
+  --seq-accent-icon: rgba(138, 80, 0, 0.6);
+  --seq-accent-strike: rgba(138, 80, 0, 0.45);
+  --seq-accent-rail: rgba(138, 80, 0, 0.4);
+  --seq-accent-head: rgba(138, 80, 0, 0.7);
+  --seq-button: rgba(0, 0, 0, 0.05);
+  --seq-button-edge: rgba(0, 0, 0, 0.22);
+  --seq-button-hover: rgba(0, 0, 0, 0.1);
+  --seq-button-hover-edge: rgba(0, 0, 0, 0.35);
+  --seq-danger: rgba(190, 40, 40, 0.18);
+  --seq-danger-edge: rgba(170, 30, 30, 0.5);
+  --seq-danger-text: #7a1212;
+}
+
+.sequential-attack-tracker-app .window-content {
+  background: var(--seq-window);
   color: var(--seq-text);
 }
 
 /* ---- Header ---- */
 
-.seq-theme-amber .seq-attack-header {
+.sequential-attack-tracker-app .seq-attack-header {
   padding: 0 2px 6px;
   border-bottom: 2px solid var(--seq-edge);
   margin-bottom: 2px;
 }
 
-.seq-theme-amber .seq-attack-title {
+.sequential-attack-tracker-app .seq-attack-title {
   font-size: 13px;
   font-weight: 700;
   color: var(--seq-accent);
 }
 
 /* Progress reads as a count badge rather than a second line of prose. */
-.seq-theme-amber .seq-attack-progress {
+.sequential-attack-tracker-app .seq-attack-progress {
   padding: 1px 7px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--seq-badge);
   color: var(--seq-dim);
   font-size: 10px;
   font-weight: 600;
@@ -404,7 +439,7 @@
 
 /* ---- Attack list ---- */
 
-.seq-theme-amber .seq-attack-list {
+.sequential-attack-tracker-app .seq-attack-list {
   gap: 1px;
   padding: 4px;
   border: 1px solid var(--seq-edge);
@@ -413,77 +448,77 @@
 }
 
 /* The left rail is the status channel: transparent until a row becomes current. */
-.seq-theme-amber .seq-attack-row {
+.sequential-attack-tracker-app .seq-attack-row {
   padding: 4px 8px;
   border-left: 3px solid transparent;
   border-radius: 0 3px 3px 0;
   color: var(--seq-dim);
 }
 
-.seq-theme-amber .seq-attack-row .seq-attack-icon {
+.sequential-attack-tracker-app .seq-attack-row .seq-attack-icon {
   color: var(--seq-faint);
 }
 
 /* Pending (future attacks): the resting state, nothing to add. */
 
 /* Current attack */
-.seq-theme-amber .seq-attack-row.seq-current {
-  background: rgba(232, 166, 62, 0.12);
+.sequential-attack-tracker-app .seq-attack-row.seq-current {
+  background: var(--seq-accent-fill);
   border-left-color: var(--seq-accent);
-  color: #fff;
+  color: var(--seq-strong);
   font-weight: 600;
 }
 
-.seq-theme-amber .seq-attack-row.seq-current .seq-attack-icon {
+.sequential-attack-tracker-app .seq-attack-row.seq-current .seq-attack-icon {
   color: var(--seq-accent);
   animation: seq-pulse 1.5s ease-in-out infinite;
 }
 
-.seq-theme-amber .seq-attack-row.seq-current .seq-attack-bonus {
+.sequential-attack-tracker-app .seq-attack-row.seq-current .seq-attack-bonus {
   color: var(--seq-accent);
 }
 
 /* Resolved (completed attacks) */
-.seq-theme-amber .seq-attack-row.seq-resolved {
+.sequential-attack-tracker-app .seq-attack-row.seq-resolved {
   color: var(--seq-faint);
 }
 
-.seq-theme-amber .seq-attack-row.seq-resolved .seq-attack-icon {
+.sequential-attack-tracker-app .seq-attack-row.seq-resolved .seq-attack-icon {
   color: var(--seq-done);
   opacity: 0.75;
 }
 
-.seq-theme-amber .seq-attack-row.seq-resolved .seq-attack-label {
+.sequential-attack-tracker-app .seq-attack-row.seq-resolved .seq-attack-label {
   text-decoration: line-through;
-  text-decoration-color: rgba(255, 255, 255, 0.25);
+  text-decoration-color: var(--seq-strike);
 }
 
 /* Skipped attacks: a desaturated amber, so "set aside" reads as related to the accent
    without competing with the solid amber the current row uses. */
-.seq-theme-amber .seq-attack-row.seq-skipped {
+.sequential-attack-tracker-app .seq-attack-row.seq-skipped {
   color: var(--seq-faint);
 }
 
-.seq-theme-amber .seq-attack-row.seq-skipped .seq-attack-icon {
-  color: rgba(232, 166, 62, 0.5);
+.sequential-attack-tracker-app .seq-attack-row.seq-skipped .seq-attack-icon {
+  color: var(--seq-accent-icon);
 }
 
-.seq-theme-amber .seq-attack-row.seq-skipped .seq-attack-label,
-.seq-theme-amber .seq-attack-row.seq-skipped .seq-attack-bonus {
+.sequential-attack-tracker-app .seq-attack-row.seq-skipped .seq-attack-label,
+.sequential-attack-tracker-app .seq-attack-row.seq-skipped .seq-attack-bonus {
   text-decoration: line-through;
-  text-decoration-color: rgba(232, 166, 62, 0.45);
+  text-decoration-color: var(--seq-accent-strike);
 }
 
 /* ---- Buttons ---- */
 
-.seq-theme-amber .seq-attack-buttons {
+.sequential-attack-tracker-app .seq-attack-buttons {
   margin-top: 2px;
   padding-top: 8px;
   border-top: 1px solid var(--seq-edge);
 }
 
 /* `height: auto` is needed because core sets a fixed `--button-size` height on every button. */
-.seq-theme-amber .seq-attack-buttons button {
+.sequential-attack-tracker-app .seq-attack-buttons button {
   height: auto;
   min-height: 0;
   padding: 5px 8px;
@@ -496,56 +531,56 @@
 }
 
 /* Secondary: Replace Attack, Skip, Edit Options, Cancel, Roll All Remaining, Back. */
-.seq-theme-amber .seq-replace-btn,
-.seq-theme-amber .seq-skip-btn,
-.seq-theme-amber .seq-edit-btn,
-.seq-theme-amber .seq-cancel-btn,
-.seq-theme-amber .seq-all-btn,
-.seq-theme-amber .seq-back-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+.sequential-attack-tracker-app .seq-replace-btn,
+.sequential-attack-tracker-app .seq-skip-btn,
+.sequential-attack-tracker-app .seq-edit-btn,
+.sequential-attack-tracker-app .seq-cancel-btn,
+.sequential-attack-tracker-app .seq-all-btn,
+.sequential-attack-tracker-app .seq-back-btn {
+  background: var(--seq-button);
+  border: 1px solid var(--seq-button-edge);
   color: var(--seq-dim);
 }
 
-.seq-theme-amber .seq-replace-btn:hover:not(:disabled):not([aria-disabled="true"]),
-.seq-theme-amber .seq-skip-btn:hover:not(:disabled),
-.seq-theme-amber .seq-edit-btn:hover:not(:disabled),
-.seq-theme-amber .seq-all-btn:hover:not(:disabled),
-.seq-theme-amber .seq-back-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.25);
-  color: #fff;
+.sequential-attack-tracker-app .seq-replace-btn:hover:not(:disabled):not([aria-disabled="true"]),
+.sequential-attack-tracker-app .seq-skip-btn:hover:not(:disabled),
+.sequential-attack-tracker-app .seq-edit-btn:hover:not(:disabled),
+.sequential-attack-tracker-app .seq-all-btn:hover:not(:disabled),
+.sequential-attack-tracker-app .seq-back-btn:hover:not(:disabled) {
+  background: var(--seq-button-hover);
+  border-color: var(--seq-button-hover-edge);
+  color: var(--seq-strong);
 }
 
 /* Cancel throws the sequence away: give it the destructive hover the other modules use. */
-.seq-theme-amber .seq-cancel-btn:hover:not(:disabled) {
-  background: rgba(200, 60, 60, 0.35);
-  border-color: rgba(200, 60, 60, 0.5);
-  color: #ffdada;
+.sequential-attack-tracker-app .seq-cancel-btn:hover:not(:disabled) {
+  background: var(--seq-danger);
+  border-color: var(--seq-danger-edge);
+  color: var(--seq-danger-text);
 }
 
 /* Primary: whichever button advances the sequence: Roll Next / Roll Final, then Done. */
-.seq-theme-amber .seq-next-btn,
-.seq-theme-amber .seq-close-btn {
+.sequential-attack-tracker-app .seq-next-btn,
+.sequential-attack-tracker-app .seq-close-btn {
   background: linear-gradient(to bottom, #c08030, #a06820);
   border: 1px solid rgba(0, 0, 0, 0.3);
   color: #fff;
 }
 
-.seq-theme-amber .seq-next-btn:hover:not(:disabled),
-.seq-theme-amber .seq-close-btn:hover:not(:disabled) {
+.sequential-attack-tracker-app .seq-next-btn:hover:not(:disabled),
+.sequential-attack-tracker-app .seq-close-btn:hover:not(:disabled) {
   background: linear-gradient(to bottom, #d09040, #b07830);
   border-color: rgba(0, 0, 0, 0.3);
   color: #fff;
 }
 
-.seq-theme-amber .seq-attack-buttons button:disabled {
+.sequential-attack-tracker-app .seq-attack-buttons button:disabled {
   opacity: 0.45;
   cursor: wait;
 }
 
 /* Nothing can replace the current attack. */
-.seq-theme-amber .seq-attack-buttons button[aria-disabled="true"] {
+.sequential-attack-tracker-app .seq-attack-buttons button[aria-disabled="true"] {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -553,19 +588,19 @@
 /* ---- Replace Attack ---- */
 
 /* An attack something else stood in for: dimmed like a resolved one, accent icon, no strike. */
-.seq-theme-amber .seq-attack-row.seq-replaced {
+.sequential-attack-tracker-app .seq-attack-row.seq-replaced {
   color: var(--seq-faint);
 }
 
-.seq-theme-amber .seq-attack-row.seq-replaced .seq-attack-icon {
+.sequential-attack-tracker-app .seq-attack-row.seq-replaced .seq-attack-icon {
   color: var(--seq-accent);
 }
 
-.seq-theme-amber .seq-replace-title {
+.sequential-attack-tracker-app .seq-replace-title {
   color: var(--seq-dim);
 }
 
-.seq-theme-amber .seq-replace-panel .seq-replace-option {
+.sequential-attack-tracker-app .seq-replace-panel .seq-replace-option {
   background: var(--seq-panel);
   border: 1px solid var(--seq-edge);
   border-radius: 4px;
@@ -573,26 +608,32 @@
   transition: background 0.15s, border-color 0.15s;
 }
 
-.seq-theme-amber .seq-replace-panel .seq-replace-option:hover:not(:disabled) {
-  background: rgba(232, 166, 62, 0.12);
+.sequential-attack-tracker-app .seq-replace-panel .seq-replace-option:hover:not(:disabled) {
+  background: var(--seq-accent-fill);
   border-color: var(--seq-accent);
 }
 
-.seq-theme-amber .seq-replace-panel .seq-replace-option:disabled {
+.sequential-attack-tracker-app .seq-replace-panel .seq-replace-option:disabled {
   opacity: 0.45;
   cursor: wait;
 }
 
-.seq-theme-amber .seq-replace-option .seq-attack-bonus {
+/* Many of Foundry's own icons are white line art. */
+body.theme-light .sequential-attack-tracker-app .seq-replace-option .seq-replace-img {
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 3px;
+}
+
+.sequential-attack-tracker-app .seq-replace-option .seq-attack-bonus {
   color: var(--seq-accent);
 }
 
-.seq-theme-amber .seq-replace-option .seq-replace-hint {
+.sequential-attack-tracker-app .seq-replace-option .seq-replace-hint {
   color: var(--seq-faint);
 }
 
 /* Secondary button row (Roll All Remaining) sits directly under the main row. */
-.seq-theme-amber .seq-attack-buttons-secondary {
+.sequential-attack-tracker-app .seq-attack-buttons-secondary {
   margin-top: -2px;
   padding-top: 0;
   border-top: none;
@@ -600,358 +641,51 @@
 
 /* ---- Blocks ---- */
 
-.seq-theme-amber .seq-block-title {
+.sequential-attack-tracker-app .seq-block-title {
   font-weight: 600;
   color: var(--seq-dim);
 }
 
-.seq-theme-amber .seq-block-progress {
+.sequential-attack-tracker-app .seq-block-progress {
   color: var(--seq-faint);
 }
 
 /* The active block (Roll Next's target) carries the accent on its title. */
-.seq-theme-amber .seq-block-active .seq-block-title {
+.sequential-attack-tracker-app .seq-block-active .seq-block-title {
   color: var(--seq-accent);
 }
 
 /* A finished block collapses to its header, dimmed. */
-.seq-theme-amber .seq-block-done .seq-block-title {
+.sequential-attack-tracker-app .seq-block-done .seq-block-title {
   color: var(--seq-faint);
   text-decoration: line-through;
-  text-decoration-color: rgba(255, 255, 255, 0.25);
+  text-decoration-color: var(--seq-strike);
 }
 
 /* Head of a non-active block: marked, but without the current row's fill and pulse. */
-.seq-theme-amber .seq-attack-row.seq-head {
-  border-left-color: rgba(232, 166, 62, 0.4);
+.sequential-attack-tracker-app .seq-attack-row.seq-head {
+  border-left-color: var(--seq-accent-rail);
   color: var(--seq-text);
 }
 
-.seq-theme-amber .seq-attack-row.seq-head .seq-attack-icon {
-  color: rgba(232, 166, 62, 0.6);
+.sequential-attack-tracker-app .seq-attack-row.seq-head .seq-attack-icon {
+  color: var(--seq-accent-head);
 }
 
-.seq-theme-amber .seq-block-header .seq-block-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+.sequential-attack-tracker-app .seq-block-header .seq-block-btn {
+  background: var(--seq-button);
+  border: 1px solid var(--seq-button-edge);
   color: var(--seq-dim);
 }
 
-.seq-theme-amber .seq-block-header .seq-block-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.25);
-  color: #fff;
+.sequential-attack-tracker-app .seq-block-header .seq-block-btn:hover:not(:disabled) {
+  background: var(--seq-button-hover);
+  border-color: var(--seq-button-hover-edge);
+  color: var(--seq-strong);
 }
 
-.seq-theme-amber .seq-block-header .seq-block-remove:hover:not(:disabled) {
-  background: rgba(200, 60, 60, 0.35);
-  border-color: rgba(200, 60, 60, 0.5);
-  color: #ffdada;
-}
-
-/* ==========================================================================
- *  Legacy theme: the module's original palette
- *
- *  Kept verbatim behind the "Use Legacy Theme" setting: blue current attack, green
- *  resolved, gold skipped, and translucent tinted buttons.
- * ========================================================================== */
-
-/* ---- Header ---- */
-
-.seq-theme-legacy .seq-attack-header {
-  padding: 4px 6px;
-  border-bottom: 1px solid var(--color-border-light-2, #444);
-  margin-bottom: 2px;
-}
-
-.seq-theme-legacy .seq-attack-title {
-  font-weight: bold;
-  font-size: 13px;
-  /* Inherit the window's themed text color (works in both light and dark themes). */
-}
-
-.seq-theme-legacy .seq-attack-progress {
-  font-size: 12px;
-  color: var(--color-text-dark-secondary, #aaa);
-}
-
-/* ---- Attack list ---- */
-
-.seq-theme-legacy .seq-attack-list {
-  gap: 2px;
-}
-
-.seq-theme-legacy .seq-attack-row {
-  padding: 5px 8px;
-  border-radius: 4px;
-}
-
-/* Pending (future attacks) */
-.seq-theme-legacy .seq-attack-row.seq-pending {
-  background: transparent;
-  color: var(--color-text-dark-secondary, #999);
-}
-
-.seq-theme-legacy .seq-attack-row.seq-pending .seq-attack-icon {
-  color: var(--color-text-dark-secondary, #666);
-}
-
-/* Current attack (highlighted) */
-.seq-theme-legacy .seq-attack-row.seq-current {
-  background: rgba(40, 100, 180, 0.45);
-  border: 1px solid rgba(80, 160, 255, 0.6);
-  color: #fff;
-  font-weight: bold;
-}
-
-.seq-theme-legacy .seq-attack-row.seq-current .seq-attack-icon {
-  color: #b0dfff;
-  animation: seq-pulse 1.5s ease-in-out infinite;
-}
-
-/* Resolved (completed attacks) */
-.seq-theme-legacy .seq-attack-row.seq-resolved {
-  background: rgba(80, 200, 120, 0.08);
-  color: var(--color-text-dark-secondary, #888);
-  opacity: 0.55;
-}
-
-.seq-theme-legacy .seq-attack-row.seq-resolved .seq-attack-icon {
-  color: #50c878;
-}
-
-.seq-theme-legacy .seq-attack-row.seq-resolved .seq-attack-label {
-  text-decoration: line-through;
-  text-decoration-color: rgba(136, 136, 136, 0.4);
-}
-
-/* Skipped attacks */
-.seq-theme-legacy .seq-attack-row.seq-skipped {
-  background: rgba(200, 170, 50, 0.08);
-  color: var(--color-text-dark-secondary, #888);
-  opacity: 0.55;
-}
-
-.seq-theme-legacy .seq-attack-row.seq-skipped .seq-attack-icon {
-  color: #c8a832;
-}
-
-.seq-theme-legacy .seq-attack-row.seq-skipped .seq-attack-label,
-.seq-theme-legacy .seq-attack-row.seq-skipped .seq-attack-bonus {
-  text-decoration: line-through;
-  text-decoration-color: rgba(200, 170, 50, 0.5);
-}
-
-/* ---- Buttons ---- */
-
-.seq-theme-legacy .seq-attack-buttons {
-  margin-top: 4px;
-  padding-top: 6px;
-  border-top: 1px solid var(--color-border-light-2, #444);
-}
-
-.seq-theme-legacy .seq-attack-buttons button {
-  padding: 3px 6px !important;
-  font-size: 11px !important;
-  line-height: 1.2 !important;
-  min-height: 0 !important;
-  border-radius: 4px;
-  cursor: pointer;
-  border: 1px solid var(--color-border-light-2, #555);
-  transition: background 0.15s, transform 0.1s;
-}
-
-.seq-theme-legacy .seq-attack-buttons button:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-
-.seq-theme-legacy .seq-attack-buttons button:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-/* Next / Final attack button */
-.seq-theme-legacy .seq-next-btn {
-  background: rgba(40, 100, 180, 0.5);
-  color: #e0f0ff;
-  border-color: rgba(80, 160, 255, 0.6) !important;
-}
-
-.seq-theme-legacy .seq-next-btn:hover:not(:disabled) {
-  background: rgba(50, 120, 210, 0.65);
-}
-
-.seq-theme-legacy .seq-next-btn:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
-
-/* Skip button */
-.seq-theme-legacy .seq-skip-btn {
-  background: rgba(200, 170, 50, 0.35);
-  color: #fff0cc;
-  border-color: rgba(200, 170, 50, 0.5) !important;
-}
-
-.seq-theme-legacy .seq-skip-btn:hover:not(:disabled) {
-  background: rgba(210, 180, 60, 0.5);
-}
-
-/* Cancel button */
-.seq-theme-legacy .seq-cancel-btn {
-  background: rgba(180, 50, 50, 0.4);
-  color: #ffcccc;
-  border-color: rgba(220, 80, 80, 0.5) !important;
-}
-
-.seq-theme-legacy .seq-cancel-btn:hover:not(:disabled) {
-  background: rgba(200, 60, 60, 0.55);
-}
-
-/* Secondary button row (Roll All Remaining) sits directly under the main row */
-.seq-theme-legacy .seq-attack-buttons-secondary {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: none;
-}
-
-/* Roll All Remaining button */
-.seq-theme-legacy .seq-all-btn {
-  background: rgba(120, 80, 200, 0.4);
-  color: #e8d8ff;
-  border-color: rgba(160, 110, 240, 0.55) !important;
-}
-
-.seq-theme-legacy .seq-all-btn:hover:not(:disabled) {
-  background: rgba(140, 95, 220, 0.55);
-}
-
-.seq-theme-legacy .seq-all-btn:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
-
-/* Done button */
-.seq-theme-legacy .seq-close-btn {
-  background: rgba(80, 200, 120, 0.2);
-  color: #7ddf9b;
-  border-color: rgba(80, 200, 120, 0.4) !important;
-}
-
-.seq-theme-legacy .seq-close-btn:hover {
-  background: rgba(80, 200, 120, 0.35);
-}
-
-/* ---- Blocks ---- */
-
-.seq-theme-legacy .seq-block-title {
-  font-weight: bold;
-}
-
-.seq-theme-legacy .seq-block-progress {
-  color: var(--color-text-dark-secondary, #aaa);
-}
-
-.seq-theme-legacy .seq-block-active .seq-block-title {
-  color: #b0dfff;
-}
-
-.seq-theme-legacy .seq-block-done {
-  opacity: 0.55;
-}
-
-.seq-theme-legacy .seq-block-done .seq-block-title {
-  text-decoration: line-through;
-  text-decoration-color: rgba(136, 136, 136, 0.4);
-}
-
-/* Head of a non-active block: outlined, without the current row's fill. */
-.seq-theme-legacy .seq-attack-row.seq-head {
-  border: 1px solid rgba(80, 160, 255, 0.35);
-  color: var(--color-text-dark-secondary, #ccc);
-}
-
-.seq-theme-legacy .seq-attack-row.seq-head .seq-attack-icon {
-  color: rgba(176, 223, 255, 0.6);
-}
-
-.seq-theme-legacy .seq-block-header .seq-block-btn {
-  border: 1px solid var(--color-border-light-2, #555);
-  background: rgba(40, 100, 180, 0.3);
-  color: #e0f0ff;
-}
-
-.seq-theme-legacy .seq-block-header .seq-block-btn:hover:not(:disabled) {
-  background: rgba(50, 120, 210, 0.5);
-}
-
-.seq-theme-legacy .seq-block-header .seq-block-remove {
-  background: rgba(180, 50, 50, 0.4);
-  color: #ffcccc;
-}
-
-.seq-theme-legacy .seq-block-header .seq-block-remove:hover:not(:disabled) {
-  background: rgba(200, 60, 60, 0.55);
-}
-
-/* ---- Replace Attack ---- */
-
-.seq-theme-legacy .seq-replace-btn {
-  background: rgba(40, 150, 140, 0.35);
-  color: #d8fff8;
-  border-color: rgba(70, 200, 185, 0.5) !important;
-}
-
-.seq-theme-legacy .seq-replace-btn:hover:not(:disabled):not([aria-disabled="true"]) {
-  background: rgba(50, 170, 160, 0.5);
-}
-
-.seq-theme-legacy .seq-attack-buttons button[aria-disabled="true"] {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-}
-
-/* Back (closes the picker) */
-.seq-theme-legacy .seq-back-btn {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--color-text-light-highlight, #eee);
-}
-
-.seq-theme-legacy .seq-back-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-/* An attack something else stood in for */
-.seq-theme-legacy .seq-attack-row.seq-replaced {
-  background: rgba(40, 150, 140, 0.1);
-  color: var(--color-text-dark-secondary, #888);
-  opacity: 0.7;
-}
-
-.seq-theme-legacy .seq-attack-row.seq-replaced .seq-attack-icon {
-  color: #5fd3c2;
-}
-
-.seq-theme-legacy .seq-replace-title {
-  color: var(--color-text-dark-secondary, #aaa);
-}
-
-.seq-theme-legacy .seq-replace-panel .seq-replace-option {
-  background: rgba(40, 150, 140, 0.15);
-  border: 1px solid rgba(70, 200, 185, 0.35);
-  border-radius: 4px;
-  color: var(--color-text-light-highlight, #eee);
-}
-
-.seq-theme-legacy .seq-replace-panel .seq-replace-option:hover:not(:disabled) {
-  background: rgba(50, 170, 160, 0.35);
-}
-
-.seq-theme-legacy .seq-replace-panel .seq-replace-option:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
-
-.seq-theme-legacy .seq-replace-option .seq-replace-hint {
-  color: var(--color-text-dark-secondary, #aaa);
+.sequential-attack-tracker-app .seq-block-header .seq-block-remove:hover:not(:disabled) {
+  background: var(--seq-danger);
+  border-color: var(--seq-danger-edge);
+  color: var(--seq-danger-text);
 }

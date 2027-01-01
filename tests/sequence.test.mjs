@@ -99,6 +99,11 @@ class ActionUse {
   prepareRange() {}
   generateAttacks() {
     this.build();
+    // PF1 drops requested attacks that aren't in the list yet.
+    const { attacks, config } = this.shared;
+    if (config.fullAttack && config.attacks?.length) {
+      config.attacks = attacks.map((a) => a.selectionId).filter((id) => config.attacks.includes(id));
+    }
   }
   /** Extras sit right after the first attack and are selected by their type; Manyshot shares its index. */
   build() {
@@ -124,7 +129,7 @@ class ActionUse {
     if (answer === false) return false;
     Object.assign(this.shared.config, answer);
     // PF1 edits the list in place here; generateAttacks() runs only once, before the dialog.
-    this.build();
+    if (!this.action.extraUses) this.build();
     return true;
   }
   async applyConfig() {
@@ -132,6 +137,7 @@ class ActionUse {
     const ids = shared.config.attacks;
     if (!shared.fullAttack) shared.attacks = shared.attacks.slice(0, 1);
     else if (ids?.length) shared.attacks = shared.attacks.filter((a) => ids.includes(a.selectionId));
+    else if (!this._shouldShowDialog && shared.useOptions.attacks?.length) shared.attacks = [];
     if (shared.config.charge) shared.attackBonus.push("2[Charge]");
     if (shared.config.powerAttack) shared.attackBonus.push("-2[Power Attack]");
   }
@@ -208,6 +214,16 @@ globalThis.libWrapper = {
 const { convertPreset } = await import("../src/scripts/migrate-presets.mjs");
 const { openTrackers } = await import("../src/scripts/owners.mjs");
 await import("../src/scripts/sequential-attacks.mjs");
+// A wrap inside this module's own, as astora-mod's Extra Uses: more entries once PF1's list is built.
+Hooks.once("setup", () => {
+  const inner = ActionUse.prototype.generateAttacks;
+  ActionUse.prototype.generateAttacks = function () {
+    inner.call(this);
+    for (let i = 1; i < (this.action.extraUses ?? 0); i++) {
+      this.shared.attacks.push({ type: null, label: `Use ${i + 1}`, bonuses: [], index: i, selectionId: i, activeBonuses: [] });
+    }
+  };
+});
 // A wrap outside this module's own, as astora-mod's teleport pick: adds its key after the scripts.
 Hooks.once("ready", () => {
   const inner = ActionUse.prototype.executeScriptCalls;
@@ -371,6 +387,17 @@ await test("a cancelled dialog opens no tracker", async () => {
   await makeAction().use({});
   assert.equal(openTrackers.size, 0);
   assert.equal(cards.length, 0);
+});
+
+await test("uses another module adds to an action are rolled one at a time, or all at once", async () => {
+  const missiles = () => Object.assign(makeAction({ iteratives: [] }), { hasAttack: false, extraUses: 4 });
+  const { use, tracker } = await start(missiles());
+  for (let i = 0; i < 2; i++) assert.equal(await tracker._step(tracker.activeBlock), true, `use ${i + 1}`);
+  await tracker._resolveAllRemaining();
+  tracker._finish("completed");
+  await use;
+  assert.deepEqual(cards.map((c) => c.attacks), [["Attack"], ["Use 2"], ["Use 3", "Use 4"]]);
+  assert.deepEqual(spent, [1]);
 });
 
 await test("Roll All makes one card of what is left", async () => {

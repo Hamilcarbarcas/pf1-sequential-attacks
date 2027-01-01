@@ -5,8 +5,6 @@
   "SEQ.Settings.Mode.Ask": "Ask",
   "SEQ.Settings.Mode.Always": "Always",
 
-  "SEQ.Settings.LegacyTheme.Name": "Use Legacy Theme",
-  "SEQ.Settings.LegacyTheme.Hint": "The tracker window's original colors: blue current attack, green resolved, gold skipped.",
 
   "SEQ.Window.Title": "Sequential Attack",
   "SEQ.Title": "Sequential Attack: {name}",
@@ -37,7 +35,7 @@
   "SEQ.Bonus.Hint": "Replaces attack: {name}",
   "SEQ.Bonus.HintNone": "Replaces attack: (nothing chosen)",
 
-  "SEQ.Dialog.Start": "Sequential attack",
+  "SEQ.Dialog.Start": "Start sequential attack",
   "SEQ.Dialog.Join": "Add to sequential attack",
 
   "SEQ.Attack.WithManyshot": "{label} + {manyshot}",
@@ -65,7 +63,7 @@
   "SEQ.Routine.EditPresetSet": "Edit preset options (set)",
   "SEQ.Routine.Remove": "Remove from routine",
   "SEQ.Routine.Empty": "Drag attacks here.",
-  "SEQ.Routine.EmptyPlay": "No attacks yet. Add them in Edit mode.",
+  "SEQ.Routine.EmptyView": "No attacks yet.",
   "SEQ.Routine.Missing": "Missing item",
   "SEQ.Routine.Derived": "Built from equipped items",
 
